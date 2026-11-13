@@ -1,0 +1,50 @@
+schema: spec-driven
+
+context: |
+  Language: pt-BR
+  All artifacts must be written in pt-BR.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Projeto: AutoMax Sipag POS — app Android que roda na maquineta SmartPOS Sipag
+  (Sicoob). Consome a fila `/sipagPayment` da automax-api (pedidos criados pelo
+  FrenteDeCaixa do AutoMax e pelo Frente do Mettre), executa a cobrança pela
+  biblioteca local da Sipag e devolve o desfecho à API.
+  Stack: React Native 0.73.11 (bare, ponte clássica, Hermes) + TypeScript; só a
+  chamada às bibliotecas Sipag é nativa (Kotlin, android/app/src/main/java/...).
+  RN 0.73 é proposital: última versão com minSdk < 24 (Sipag exige minSdk 23).
+  SDKs: pos7api-release-v1090005.aar (Sunmi P2) e api-sipag-release_0.0.11.aar
+  (Gertec X990 Plus/Pro, Ingenico DX8000, PAX A960), pacote de integração v.9.
+  Contrato da API (fonte de verdade, não inventar campos): prompt-api-sipagPayment.md.
+  Simulador para desenvolvimento: sipag-sim.js (porta 3077).
+  Padrão de código: o app irmão AutoMaxStonePOS (mesma estrutura src/api, src/state,
+  src/storage, src/screens; AsyncStorage; axios; sem Intl).
+  Regra de ouro: o desfecho de uma cobrança nunca pode se perder — persistir antes
+  de chamar a lib e só apagar depois do PATCH /result confirmado (200 ou 409).
+
+rules:
+  tasks:
+    - Toda tarefa que dependa do .aar da Sipag ou de terminal físico deve dizer isso explicitamente
+  specs:
+    - Campos e status da API devem usar exatamente os nomes do contrato sipagPayment
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+# Example:
+#   rules:
+#     proposal:
+#       - Keep proposals under 500 words
+#       - Always state what is out of scope
+#     tasks:
+#       - Break tasks into chunks of max 2 hours
+
+# Per-operation guidance (optional)
+# Add advisory guidance for how apply and archive work should be conducted.
+# This is separate from artifact rules above.
+# Example:
+#   operations:
+#     apply:
+#       guidance:
+#         - Keep test summaries concise
+#     archive:
+#       guidance:
+#         - Summarize the archive outcome before finishing
