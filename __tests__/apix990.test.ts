@@ -9,12 +9,16 @@ import {
 import { MappingError } from '../src/providers/types';
 import type { SipagPaymentOrder } from '../src/types/sipagPayment';
 import {
+  refundAboveThousand,
   refundWithOriginalRrn,
+  X990_DEBIT_HOST_DENIED,
   X990_DENIED,
   X990_OPERATOR_CANCEL,
+  X990_PIX_NO_KEY,
   X990_REFUND_APPROVED,
   X990_REFUND_HOST_DENIED,
   X990_SALE_APPROVED,
+  X990_SALE_CANCEL_BY_X,
 } from './support/x990Fixtures';
 
 const order = (o: Partial<SipagPaymentOrder> = {}): SipagPaymentOrder => ({
@@ -343,6 +347,39 @@ describe('estorno de cartão na X990: conferência por valor e por RRN ORIGINAL'
     expect(denied).toMatchObject({ status: 'declined', displayMessage: 'Transação negada, tente novamente.' });
     expect(denied.authorizationCode).toBeUndefined();
     expect(normalizeX990Result(X990_OPERATOR_CANCEL, refundOrder(), 'X990PRO').status).toBe('canceled');
+  });
+
+  it('Pix sem chave cadastrada no estabelecimento (-2258) → error com a mensagem da Sipag em uma linha', () => {
+    const pix = order({ amountCents: 100, transactionType: 'INSTANT_PAYMENT' });
+    const result = normalizeX990Result(JSON.stringify(X990_PIX_NO_KEY), pix, 'X990PRO');
+    expect(result).toMatchObject({ status: 'error', displayMessage: 'Chave Pix não cadastrada.' });
+    expect(result.pixId).toBeUndefined();
+    expect(result.nsu).toBeUndefined();
+  });
+
+  it('cancelamento pelo X de "Apresente o cartão" (-2101 com amount e campos vazios) → canceled', () => {
+    const result = normalizeX990Result(JSON.stringify(X990_SALE_CANCEL_BY_X), order({ amountCents: 1300 }), 'X990PRO');
+    expect(result).toMatchObject({ status: 'canceled', displayMessage: 'Cancelado' });
+    expect(result.authorizationCode).toBeUndefined();
+    expect(result.nsu).toBeUndefined();
+    expect(result.brand).toBeUndefined();
+  });
+
+  it('débito negado pelo autorizador (12, product DEBIT) → declined', () => {
+    const debit = order({ amountCents: 500, transactionType: 'DEBIT' });
+    const result = normalizeX990Result(JSON.stringify(X990_DEBIT_HOST_DENIED), debit, 'X990PRO');
+    expect(result).toMatchObject({ status: 'declined', responseCode: '12' });
+    expect(result.displayMessage).toContain('TRANS INVALIDA');
+    expect(result.nsu).toBeUndefined();
+  });
+
+  it('estorno de venda acima de R$ 999,99: valor em centavos confere e o RRN ORIGINAL decide', () => {
+    const big = refundOrder({ amountCents: 123456, rrn: '853999900201' });
+    expect(outcome(JSON.stringify(refundAboveThousand('853999900201')), big).status).toBe('approved');
+    expect(outcome(JSON.stringify(refundAboveThousand('853999900202')), big).status).toBe('error');
+    expect(
+      outcome(JSON.stringify(refundAboveThousand('853999900201')), refundOrder({ rrn: '853999900201' })).status,
+    ).toBe('error');
   });
 
   it('estorno negado pelo autorizador (91, sem mError nem comprovante) → declined, nunca approved', () => {
