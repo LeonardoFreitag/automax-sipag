@@ -3,7 +3,10 @@ package br.com.housetech.automax.sipag.bridge
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.Environment
+import android.provider.Settings
 import androidx.core.content.ContextCompat
 import br.com.housetech.automax.sipag.MainActivity
 import com.facebook.react.bridge.Arguments
@@ -84,12 +87,37 @@ class SipagHostModule(private val ctx: ReactApplicationContext) : ReactContextBa
     promise.resolve(null)
   }
 
+  /** Android 11+: "Gerenciar todos os arquivos" — a lib X990 lê o resultado em Documents/operation_result.json. */
+  @ReactMethod
+  fun hasAllFilesAccess(promise: Promise) {
+    promise.resolve(Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager())
+  }
+
+  @ReactMethod
+  fun openAllFilesAccessSettings(promise: Promise) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return promise.resolve(false)
+    val flags = Intent.FLAG_ACTIVITY_NEW_TASK
+    try {
+      ctx.startActivity(
+        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:${ctx.packageName}")).addFlags(flags),
+      )
+      promise.resolve(true)
+    } catch (_: Throwable) {
+      try {
+        ctx.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION).addFlags(flags))
+        promise.resolve(true)
+      } catch (_: Throwable) {
+        promise.resolve(false)
+      }
+    }
+  }
+
   @ReactMethod
   fun describeSdk(promise: Promise) {
     val sb = StringBuilder()
     sb.append("Aparelho: ${Build.MANUFACTURER} ${Build.MODEL} (API ${Build.VERSION.SDK_INT})\n\n")
     sb.append("== API X990 ==\n").append(SdkReflect.describeAll(ctx, listOf("apix990", "x990")))
-    sb.append("\n== POS7 ==\n").append(SdkReflect.describeAll(ctx, listOf("pos7", "sipag", "sicoob")))
+    sb.append("\n== POS7 ==\n").append(SdkReflect.describeAll(ctx, listOf("pos7")))
     promise.resolve(sb.toString())
   }
 }

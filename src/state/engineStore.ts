@@ -4,6 +4,7 @@ export type EnginePhase =
   | 'starting'
   | 'not_configured'
   | 'unsupported_terminal'
+  | 'terminal_not_ready'
   | 'logging_in'
   | 'login_failed'
   | 'idle'

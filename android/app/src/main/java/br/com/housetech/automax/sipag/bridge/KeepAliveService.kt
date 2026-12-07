@@ -67,7 +67,7 @@ class KeepAliveService : Service() {
       return NotificationCompat.Builder(ctx, CHANNEL_ID)
         .setContentTitle(title)
         .setContentText(text)
-        .setSmallIcon(R.mipmap.ic_launcher)
+        .setSmallIcon(R.mipmap.ic_automax_launcher)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setContentIntent(open)

@@ -14,11 +14,15 @@ O app SHALL oferecer uma tela de configuração acessível só com PIN de técni
 - **THEN** o app faz login e mostra "Conexão OK" ou o erro HTTP/rede
 
 ### Requirement: Tela de status
-Quando ocioso, o app SHALL mostrar em tela cheia: fase atual (aguardando, cobrando, estornando, enviando resultado, falha de login), `terminalId`, provider/modelo, indicador online/offline, último pedido com valor, tipo e desfecho, e o último erro. Durante uma cobrança SHALL mostrar valor e tipo do pedido.
+Quando ocioso, o app SHALL mostrar em tela cheia: fase atual (aguardando, cobrando, estornando, enviando resultado, falha de login, maquineta não pronta), `terminalId`, provider/modelo, indicador online/offline, último pedido com valor, tipo e desfecho, e o último erro. Durante uma cobrança SHALL mostrar valor e tipo do pedido.
 
 #### Scenario: Operação em andamento
 - **WHEN** um pedido está em cobrança
 - **THEN** a tela mostra "Cobrando R$ 159,90 — Crédito 3x (loja)"
+
+#### Scenario: Maquineta não pronta
+- **WHEN** falta a permissão "Gerenciar todos os arquivos" num terminal X990
+- **THEN** a tela mostra o motivo e um botão que abre a tela de permissão do Android
 
 ### Requirement: Reimpressão do último comprovante
 A tela de status SHALL ter "Reimprimir último comprovante", que aciona a reimpressão da biblioteca Sipag (cartão ou Pix conforme a última operação) e fica indisponível enquanto houver cobrança em andamento.
@@ -28,11 +32,26 @@ A tela de status SHALL ter "Reimprimir último comprovante", que aciona a reimpr
 - **THEN** o botão de reimpressão fica desabilitado
 
 ### Requirement: Logs locais
-O app SHALL manter log local rotativo (no máximo 2000 linhas) com cada pedido (id, externalRef, valor, tipo, operação, status, campos do desfecho) e cada chamada HTTP (método, rota, status), sem senha nem token. A tela de status em modo debug SHALL permitir ver, compartilhar, despejar no logcat e limpar o log.
+O app SHALL manter log local rotativo (no máximo 2000 linhas) com cada pedido (id, externalRef, valor, tipo, operação, status, campos do desfecho), cada chamada HTTP (método, rota, status) e o retorno cru da biblioteca Sipag, sem senha nem token. A tela de status em modo debug SHALL permitir ver, compartilhar, despejar no logcat e limpar o log.
 
 #### Scenario: Log sem segredos
 - **WHEN** o login é feito
 - **THEN** o log registra `POST /users/sessions 200` sem e-mail, senha ou token
+
+### Requirement: Dados do portador fora do log
+O log MUST NOT conter o nome do portador (`cardHolder` e equivalentes) nem a trilha 2 (`track2` e equivalentes), em qualquer nível do retorno cru da biblioteca, e SHALL reduzir o número do cartão aos 4 últimos dígitos. O log SHALL manter resultado, códigos, valor, TID, NSU, RRN, código de autorização e final do cartão.
+
+#### Scenario: Retorno da biblioteca com nome do portador
+- **WHEN** a biblioteca devolve um retorno com `cardHolder` preenchido
+- **THEN** a linha do log traz `cardHolder` mascarado e mantém `result`, `amount`, `authorizationCode` e `transactionID`
+
+#### Scenario: Nome do portador nas linhas do comprovante
+- **WHEN** o retorno traz o nome do portador em `cardHolder` e também numa linha do comprovante
+- **THEN** o nome não aparece em nenhum ponto da linha do log (o retorno pode chegar como texto JSON dentro de outro campo), e NSU, RRN, AUT e final do cartão das outras linhas continuam legíveis
+
+#### Scenario: Trilha e número do cartão
+- **WHEN** o retorno traz `track2` e o número completo do cartão
+- **THEN** o log não traz a trilha e mostra só os 4 últimos dígitos do cartão
 
 ### Requirement: App sempre ativo
 O app SHALL manter um serviço em primeiro plano com notificação fixa enquanto estiver configurado, SHALL abrir sozinho após o boot do aparelho e SHALL trazer a própria tela para frente antes de acionar a biblioteca Sipag quando estiver em segundo plano.

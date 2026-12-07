@@ -9,25 +9,27 @@ import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 
 /**
- * POS7 API (pos7api-release-v1090005.aar) — Sunmi P2.
+ * POS7 API (pos7api-release-v1090005.aar) — Sunmi P2. Assinaturas conferidas
+ * com o .aar em 30/11/2026:
  *
- *   <api>.processTransaction(ParamIn, Pos7apiCallback) → callback com ParamOut
- *   <api>.getLastTransaction()
+ *   ger7.com.br.pos7api.POS7API(Context)
+ *     .processTransaction(ParamIn, POS7API.Pos7apiCallback)  → onResult(ParamOut)
+ *     .getLastTransactionResult(): ParamOut                  → resultado completo da última transação
+ *     .getLastTransaction(): LastTransaction                 → só trsId + status
  *
  * Módulo genérico: o JS manda { propriedade: valor } e cada item é aplicado no
- * ParamIn por setter/campo; o ParamOut volta serializado com todos os getters.
- * Os nomes dos campos e os códigos ficam em src/providers/pos7.ts.
- *
- * CONFERIR-SDK com o PDF "POS7 - API de Pagamento Android v1.09.5": classe que
- * expõe processTransaction e como é instanciada (Context? singleton?).
+ * ParamIn pelo setter (trsType → setTrsType); o ParamOut volta serializado com
+ * todos os getters (getResponse → response). Os nomes dos campos e os códigos
+ * ficam em src/providers/pos7.ts.
  */
 class SipagPos7Module(private val ctx: ReactApplicationContext) : ReactContextBaseJavaModule(ctx) {
   override fun getName() = "SipagPos7"
 
-  // O pacote da POS7 API não foi conferido: procura em tudo que tiver pos7/sipag/sicoob no nome.
-  private val hints = listOf("pos7", "sipag", "sicoob")
+  private val hints = listOf("pos7")
 
-  private fun apiClass(): Class<*>? = SdkReflect.findClassWithMethod(ctx, "processTransaction", hints, 2)
+  private fun apiClass(): Class<*>? =
+    SdkReflect.findClass(ctx, "POS7API", hints, listOf("ger7.com.br.pos7api.POS7API"))
+      ?: SdkReflect.findClassWithMethod(ctx, "processTransaction", hints, 2)
 
   private fun apiInstance(cls: Class<*>, activity: Activity?): Any? {
     val factory = cls.methods.firstOrNull {
@@ -104,7 +106,11 @@ class SipagPos7Module(private val ctx: ReactApplicationContext) : ReactContextBa
   fun getLastTransaction(promise: Promise) {
     try {
       val cls = apiClass() ?: return promise.resolve(null)
-      val m = SdkReflect.findMethod(cls, "getLastTransaction") ?: return promise.resolve(null)
+      // getLastTransactionResult() traz o ParamOut completo (resId, response, valor…);
+      // getLastTransaction() só o id e o status — fica como reserva.
+      val m = SdkReflect.findMethod(cls, "getLastTransactionResult", 0)
+        ?: SdkReflect.findMethod(cls, "getLastTransaction")
+        ?: return promise.resolve(null)
       val api = if (java.lang.reflect.Modifier.isStatic(m.modifiers)) null else apiInstance(cls, currentActivity)
       val callbackIndex = m.parameterTypes.indexOfFirst { it.isInterface && !it.isInstance(ctx) }
       if (callbackIndex >= 0) {
@@ -131,11 +137,10 @@ class SipagPos7Module(private val ctx: ReactApplicationContext) : ReactContextBa
   @ReactMethod
   fun getLibVersion(promise: Promise) {
     try {
-      val cls = apiClass() ?: return promise.resolve(null)
-      val m = cls.methods.firstOrNull { it.name.contains("version", true) && it.parameterTypes.isEmpty() }
-        ?: return promise.resolve(null)
-      val api = if (java.lang.reflect.Modifier.isStatic(m.modifiers)) null else apiInstance(cls, currentActivity)
-      promise.resolve(m.invoke(api)?.toString())
+      apiClass() ?: return promise.resolve(null)
+      // A versão da API fica em BuildConfig.API_VERSION_NAME ("1.09.0005").
+      val buildConfig = Class.forName("ger7.com.br.pos7api.BuildConfig", false, ctx.classLoader)
+      promise.resolve(buildConfig.getField("API_VERSION_NAME").get(null)?.toString())
     } catch (_: Throwable) {
       promise.resolve(null)
     }

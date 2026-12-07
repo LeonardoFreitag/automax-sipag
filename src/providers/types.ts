@@ -31,6 +31,11 @@ export interface PaymentProvider {
   id: ProviderId;
   terminalModel: TerminalModel;
   label: string;
+  /**
+   * Pré-requisito do aparelho que impede cobrar (ex.: permissão de arquivos na X990).
+   * Devolve o texto para o operador, ou null quando está tudo certo.
+   */
+  checkReady?(): Promise<string | null>;
   /** Valida e traduz o pedido. Lança MappingError se o pedido não puder ser executado. */
   prepare(order: SipagPaymentOrder, partnerId: number): PreparedRequest;
   /** Aciona a lib e espera o desfecho + volta ao primeiro plano. Nunca lança. */

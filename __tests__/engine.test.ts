@@ -242,3 +242,32 @@ describe('matchesOrphan', () => {
   it('sem parceiro e sem horário', () =>
     expect(matchesOrphan({ result: r, amountCents: 15990, raw: '' }, active)).toBe(false));
 });
+
+describe('pré-requisito do aparelho (checkReady)', () => {
+  beforeEach(async () => {
+    await AsyncStorage.clear();
+    resetEngineState();
+  });
+  it('sem a permissão de arquivos não retira pedidos; concedida, volta a cobrar', async () => {
+    const provider = fakeProvider(async () => ({
+      kind: 'result',
+      raw: '{}',
+      result: { status: 'approved', authorizationCode: '1' },
+    }));
+    let blocker: string | null = 'Falta a permissão "Gerenciar todos os arquivos"';
+    (provider as PaymentProvider).checkReady = async () => blocker;
+    const { deps, api, sent } = makeDeps(provider);
+    const engine = new PaymentEngine(deps);
+
+    await engine.tick();
+    expect(getEngineState().phase).toBe('terminal_not_ready');
+    expect(getEngineState().lastError).toMatch(/Gerenciar todos os arquivos/);
+    expect(api.fetchPendingOrders).not.toHaveBeenCalled();
+    expect(provider.runs).toBe(0);
+
+    blocker = null;
+    await engine.tick();
+    expect(provider.runs).toBe(1);
+    expect(sent[0].status).toBe('approved');
+  });
+});

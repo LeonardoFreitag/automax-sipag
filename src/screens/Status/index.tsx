@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { StatusDot } from '../../components/StatusDot';
 import { APP_VERSION, SUPPORT_CONTACT } from '../../config/app';
+import { SipagHost } from '../../native/SipagHost';
 import { paymentEngine } from '../../state/paymentEngine';
 import { useEngineState } from '../../state/useEngineState';
 import { describeOrder, describeType, PHASE_LABELS, STATUS_LABELS } from '../../state/labels';
@@ -121,6 +122,17 @@ export function StatusScreen({ onOpenConfig }: Props) {
           <Text style={styles.warningText}>Cancelamento solicitado pelo caixa — cancele na maquineta</Text>
         ) : null}
         {engine.lastError ? <Text style={styles.errorText}>{engine.lastError}</Text> : null}
+        {engine.phase === 'terminal_not_ready' ? (
+          <Pressable
+            onPress={() => {
+              SipagHost.openAllFilesAccessSettings().catch(() => false);
+            }}
+            style={styles.outlineButton}
+            hitSlop={8}
+          >
+            <Text style={styles.outlineLabel}>Liberar acesso aos arquivos</Text>
+          </Pressable>
+        ) : null}
 
         {engine.current?.sdkStarted && engine.phase !== 'flushing_result' ? (
           <Pressable onPress={handleStuck} style={styles.outlineButton} hitSlop={8}>

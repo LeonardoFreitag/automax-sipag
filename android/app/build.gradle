@@ -121,6 +121,16 @@ dependencies {
     implementation("com.facebook.react:react-android")
     implementation("com.facebook.react:flipper-integration")
 
+    // Bibliotecas da Sipag (não versionadas; ver android/app/libs/README.md).
+    // Sem os .aar o app compila e roda com o provider Simulado.
+    implementation fileTree(dir: "libs", include: ["*.aar", "*.jar"])
+    // Dependências que o api-sipag-release_0.0.11.aar (X990) usa e não embute:
+    // Room (log interno da lib), Gson (JSON do resultado) e coroutines (leitura do arquivo de resultado).
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    implementation("com.google.code.gson:gson:2.10.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
     } else {
