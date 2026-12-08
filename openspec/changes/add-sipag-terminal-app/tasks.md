@@ -56,6 +56,19 @@
   - [x] Retorno com `cardHolder` preenchido: a linha `SDK_IN` do log do app saiu com `cardHolder: ***` e sem o nome (a lib da Sipag continua gravando o nome no logcat do sistema)
   - [ ] Estorno escolhendo outra venda de mesmo valor no app Sipag → `error` "em outra venda" (hoje só em teste unitário)
 - [ ] 6.1 Ponta a ponta com `sipag-sim` + PDV AutoMax no terminal de testes (rede 0180) — verificar: matriz do `simulador-sipagPayment.md`
+  - 08/12/2026, primeiro circuito real: PDV AutoMax (FrenteDeCaixa) → automax-api em produção → app no X990 pelo Wi‑Fi, APK release com o JS embutido (assinada com a chave de debug: `./gradlew assembleRelease -PautomaxSipagDebugSigned=true`), sem Metro, sem cabo e sem fila local. Crédito por aproximação, Terminal ID CAIXA01.
+    - [x] Venda à vista: pedido retirado, `/sent` 200, retorno da lib, `/result` 200 com `authorizationCode`, `nsu`, `rrn` e `panMasked`
+    - [x] Cancelamento pelo operador na maquineta → `canceled`, `/result` 200
+    - [x] Cancelamento pelo PDV antes de a maquineta pegar o pedido (Wi‑Fi do terminal desligado): o pedido não chegou ao terminal
+    - [x] Cancelamento pelo PDV com a tela da Sipag aberta: a API recusa e o **PDV** mostra "O pedido já está na maquineta. Cancele pelo botão voltar/cancelar do próprio aparelho"; `cancelRequested` não chega ao app (diferença em relação à fila local, que marcava o pedido); cancelado no aparelho → `canceled`
+    - [x] PDV fechado com a cobrança na maquineta: `/result` `approved` entregue (200)
+    - [x] Queda de rede na cobrança: Sipag devolve `-2140` "Sem conexão celular. Tente novamente." → `error`; `/result` falhou 4 vezes (2, 4, 8, 16 s) e foi entregue sozinho quando o Wi‑Fi voltou
+    - [x] Parcelado loja (duas vendas em 2x): `installmentType MERCHANT` e `installmentCount 2` da API → `PARCELADOLOJA`; `/result` 200 com `installmentCount 2`
+    - [ ] Estorno pelo PDV (à vista e parcelado): o FrenteDeCaixa e o Mettre ainda não têm a função de estorno; a conferência por `rrn` copiado pela API real segue sem prova de ponta a ponta
+    - [ ] Venda e estorno pelo Frente do Mettre no mesmo Terminal ID
+    - Parcelado emissor: nenhum dos dois PDVs oferece; fora do escopo por enquanto
+    - Defeitos achados e corrigidos na rodada: o laço da fila parava com a tela apagada/app em segundo plano na APK release (tarefa headless no serviço de primeiro plano); login que responde 5xx passa a ser repetido (não ocorreu nenhuma vez: 1 login, 0 respostas 5xx, 0 respostas 401)
+    - Vendas aprovadas que ficaram sem estorno no cartão de teste: R$ 76,64 (NSU 717878), R$ 76,64 (NSU 717880), R$ 91,25 em 2x (NSU 717882) e R$ 112,04 em 2x (NSU 717884)
 - [ ] 6.2 Preencher `Roteiro de Testes - Automações.xlsx` e gerar APK release v1+v2 `automaxsipag_<versão>_<aaMMdd>_release.apk` — verificar: planilha completa e `apksigner verify --print-certs`
 
 ## Workflow follow-up

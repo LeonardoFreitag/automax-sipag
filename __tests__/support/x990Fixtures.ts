@@ -142,6 +142,32 @@ export const X990_DEBIT_HOST_DENIED = {
   transactionID: '000000000000',
 };
 
+/** Cobrança com a maquineta sem rede (08/12/2026, Wi‑Fi desligado durante a venda): -2140, sem comprovante. */
+export const X990_NO_NETWORK = {
+  aid: 'A0000000041010D07613',
+  amount: '000000009125',
+  authorizationCode: '',
+  brand: 'MASTERCARD',
+  cardHolder: '',
+  installmentType: 'INSTALLMENT_NONE',
+  installments: 0,
+  label: 'Credito',
+  mError: [
+    {
+      mErrorCode: 'GENERIC_ERROR',
+      mErrorDescription: 'Sem conexão celular.\rTente novamente.',
+      mErrorType: 'WARNING',
+      mPOS7ErrorCode: -2140,
+    },
+  ],
+  product: 'CREDIT',
+  receiptList: [],
+  responseCode: 0,
+  result: 'DENIED',
+  time: 'Dec 8, 2026 11:32:45 AM',
+  transactionID: '',
+};
+
 /** Estorno negado pelo autorizador (07/12/2026): DENIED + responseCode 91, `mError: [null]` e sem comprovante. */
 export const X990_REFUND_HOST_DENIED = {
   aid: 'A0000000041010D07613',

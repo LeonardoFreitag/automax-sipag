@@ -56,6 +56,13 @@ O que ainda só se confirma no terminal está marcado com `CONFERIR-HOMOLOGACAO`
 
 O provider é escolhido pelo fabricante do aparelho: Sunmi usa POS7; Gertec, Ingenico e PAX usam a API X990. A escolha pode ser forçada na Configuração.
 
+## APK para testar no terminal sem Metro
+
+- **Release assinada** (homologação/produção): configure `AUTOMAX_SIPAG_STORE_FILE`, `AUTOMAX_SIPAG_STORE_PASSWORD`, `AUTOMAX_SIPAG_KEY_ALIAS` e `AUTOMAX_SIPAG_KEY_PASSWORD` em `~/.gradle/gradle.properties` e rode `cd android && ./gradlew assembleRelease`.
+- **Release de bancada** (sem o keystore): `./gradlew assembleRelease -PautomaxSipagDebugSigned=true` gera a mesma APK com o JS embutido, assinada com a chave de debug. Serve para testar no terminal pelo Wi‑Fi; nunca entregar.
+- Com o **Modo debug** ligado na Configuração, cada linha do log (já sem credenciais nem dados do portador) também vai para o logcat: `adb logcat -v time -s ReactNativeJS`.
+- O app consulta a fila também com a tela apagada ou outro app na frente: o serviço em primeiro plano mantém uma tarefa headless para o React Native não pausar os temporizadores.
+
 ## Como funciona
 
 1. **Fila.** Com o app ocioso, ele consulta `GET /sipagPayment/pending?terminalId=` a cada 2 s (configurável) e reserva o pedido mais antigo com `PATCH /:id/sent`. Se a API responder 409, outro terminal já pegou o pedido e ele é descartado. O app atende um pedido por vez.

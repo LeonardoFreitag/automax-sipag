@@ -13,6 +13,7 @@ import {
   refundWithOriginalRrn,
   X990_DEBIT_HOST_DENIED,
   X990_DENIED,
+  X990_NO_NETWORK,
   X990_OPERATOR_CANCEL,
   X990_PIX_NO_KEY,
   X990_REFUND_APPROVED,
@@ -380,6 +381,13 @@ describe('estorno de cartão na X990: conferência por valor e por RRN ORIGINAL'
     expect(
       outcome(JSON.stringify(refundAboveThousand('853999900201')), refundOrder({ rrn: '853999900201' })).status,
     ).toBe('error');
+  });
+
+  it('maquineta sem rede durante a cobrança (-2140) → error com a mensagem da Sipag, sem dados de aprovação', () => {
+    const result = normalizeX990Result(JSON.stringify(X990_NO_NETWORK), order({ amountCents: 9125 }), 'X990PRO');
+    expect(result).toMatchObject({ status: 'error', displayMessage: 'Sem conexão celular. Tente novamente.' });
+    expect(result.authorizationCode).toBeUndefined();
+    expect(result.nsu).toBeUndefined();
   });
 
   it('estorno negado pelo autorizador (91, sem mError nem comprovante) → declined, nunca approved', () => {
