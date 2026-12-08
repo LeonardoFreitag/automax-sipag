@@ -16,11 +16,12 @@ export function formatCentsToBRL(amountCents: number): string {
 }
 
 /**
- * 123456 → "1.234,56" — formato do campo `amount` do TransactionData da API X990
- * (exemplo da doc Sipag: "10,00").
- * CONFERIR-SDK: se a lib recusar o separador de milhar, trocar `thousands` para false.
+ * 123456 → "1234,56" — formato do campo `amount` do TransactionData da API X990.
+ * Vírgula decimal e SEM separador de milhar (a lib repassa a string crua ao app
+ * Sipag). Conferido no X990 Pro (07/12/2026): "1234,56" aparece como
+ * "R$ 1234,56" na tela de cobrança e volta como amount "000000123456".
  */
-export function centsToSipagAmount(amountCents: number, thousands = true): string {
+export function centsToSipagAmount(amountCents: number, thousands = false): string {
   const { integer, cents } = splitCents(amountCents);
   const intPart = thousands ? String(integer).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : String(integer);
   return `${intPart},${String(cents).padStart(2, '0')}`;

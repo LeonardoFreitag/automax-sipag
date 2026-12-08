@@ -14,10 +14,10 @@ import java.lang.reflect.Proxy
  * Acesso por reflexão às bibliotecas da Sipag (.aar em android/app/libs).
  *
  * Por que reflexão: o app precisa compilar e rodar (provider simulado) mesmo
- * sem os .aar, e as assinaturas exatas das libs só são conferidas no terminal.
- * As classes são achadas pelo nome simples dentro do pacote da lib (varredura
- * do dex do próprio APK), e `describe()` lista construtores/métodos/campos
- * reais para o "Diagnóstico SDK" da tela de Configuração.
+ * sem os .aar (não versionados). As classes são achadas pelo nome completo
+ * conferido no .aar e, como reserva, pelo nome simples dentro do pacote da lib
+ * (varredura do dex do próprio APK). `describe()` lista construtores/métodos/
+ * campos reais para o "Diagnóstico SDK" da tela de Configuração.
  */
 object SdkReflect {
   private var classNames: List<String>? = null
@@ -244,7 +244,13 @@ object SdkReflect {
   fun toJsonString(value: Any?): String = when (value) {
     null -> "{}"
     is String -> value
-    else -> toJson(value, 0).toString()
+    else -> if (isJsonTree(value)) value.toString() else toJson(value, 0).toString()
+  }
+
+  /** JsonObject/JsonElement do Gson (X990: readLastOperationResultJson) ou org.json: toString() já é o JSON. */
+  private fun isJsonTree(value: Any): Boolean {
+    val name = value.javaClass.name
+    return name.startsWith("com.google.gson.") || name.startsWith("org.json.")
   }
 
   fun toJson(value: Any?, depth: Int): Any? {

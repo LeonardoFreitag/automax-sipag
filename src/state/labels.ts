@@ -5,6 +5,7 @@ export const PHASE_LABELS: Record<EnginePhase, string> = {
   starting: 'Iniciando…',
   not_configured: 'Configure o terminal (toque em Configuração)',
   unsupported_terminal: 'Terminal não suportado — escolha o provider em Configuração',
+  terminal_not_ready: 'Maquineta não está pronta para cobrar',
   logging_in: 'Autenticando…',
   login_failed: 'Falha de login — confira as credenciais em Configuração',
   idle: 'Aguardando venda no caixa',

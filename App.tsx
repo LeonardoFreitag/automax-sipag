@@ -6,7 +6,8 @@ import { ConfigScreen } from './src/screens/Config';
 import { StatusScreen } from './src/screens/Status';
 import { paymentEngine } from './src/state/paymentEngine';
 import { colors } from './src/theme/colors';
-import { appLog } from './src/utils/appLog';
+import { getConfig } from './src/storage/configStorage';
+import { appLog, setLogcatMirror } from './src/utils/appLog';
 
 type Screen = 'status' | 'config';
 
@@ -18,6 +19,9 @@ export default function App() {
     SipagHost.startKeepAlive('AutoMax Sipag', 'Aguardando venda no caixa').catch(error =>
       appLog('ERROR', `startKeepAlive falhou: ${String(error)}`),
     );
+    getConfig()
+      .then(config => setLogcatMirror(config.debugMode))
+      .catch(() => undefined);
     paymentEngine.start();
     const sub = AppState.addEventListener('change', state => {
       appLog('APPSTATE', state);

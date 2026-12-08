@@ -19,6 +19,9 @@ interface SipagHostModule {
   stopKeepAlive(): Promise<void>;
   /** Lista classes/métodos das libs Sipag encontradas no APK (diagnóstico). */
   describeSdk(): Promise<string>;
+  /** Android 11+: "Gerenciar todos os arquivos" concedida (exigência da lib X990). */
+  hasAllFilesAccess(): Promise<boolean>;
+  openAllFilesAccessSettings(): Promise<boolean>;
 }
 
 const native = (NativeModules as { SipagHost?: SipagHostModule }).SipagHost;
@@ -52,5 +55,11 @@ export const SipagHost = {
   },
   async describeSdk(): Promise<string> {
     return native ? native.describeSdk() : 'Módulo SipagHost indisponível';
+  },
+  async hasAllFilesAccess(): Promise<boolean> {
+    return native?.hasAllFilesAccess ? native.hasAllFilesAccess() : true;
+  },
+  async openAllFilesAccessSettings(): Promise<boolean> {
+    return native?.openAllFilesAccessSettings ? native.openAllFilesAccessSettings() : false;
   },
 };

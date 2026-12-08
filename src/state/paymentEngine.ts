@@ -230,6 +230,14 @@ export class PaymentEngine {
       return;
     }
 
+    // Pré-requisito do aparelho (ex.: permissão de arquivos da lib X990): sem ele não retira pedidos.
+    const blocker = provider.checkReady ? await provider.checkReady().catch(() => null) : null;
+    if (blocker) {
+      setEngineState({ phase: 'terminal_not_ready', lastError: blocker, current: null });
+      this.deps.notify(PHASE_LABELS.terminal_not_ready);
+      return;
+    }
+
     const session = await this.deps.ensureSession();
     if (!session.ok) {
       setEngineState({ phase: 'login_failed', lastError: session.error ?? 'Falha de login' });
