@@ -166,6 +166,13 @@ function timestamp(): string {
   )}.${p(d.getMilliseconds(), 3)}`;
 }
 
+let logcatMirror = false;
+
+/** Modo debug da Configuração: espelha cada linha (já mascarada) no logcat também na APK release. */
+export function setLogcatMirror(enabled: boolean): void {
+  logcatMirror = enabled;
+}
+
 export function appLog(tag: LogTag, message: string, data?: unknown): void {
   let line = `${timestamp()} [${tag}] ${message}`;
   if (data !== undefined) {
@@ -175,7 +182,7 @@ export function appLog(tag: LogTag, message: string, data?: unknown): void {
       line += ' <dados não serializáveis>';
     }
   }
-  if (__DEV__) {
+  if (__DEV__ || logcatMirror) {
     console.log(line);
   }
   ensureLoaded()

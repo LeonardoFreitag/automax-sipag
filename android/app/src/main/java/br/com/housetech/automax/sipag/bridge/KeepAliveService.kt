@@ -4,7 +4,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -13,14 +12,27 @@ import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import br.com.housetech.automax.sipag.MainActivity
+import com.facebook.react.HeadlessJsTaskService
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
 import br.com.housetech.automax.sipag.R
 
 /**
- * Serviço em primeiro plano mínimo: só mantém o processo (e o JS do laço de
- * fila) vivo com a tela apagada ou o app Sipag na frente, com notificação fixa.
+ * Serviço em primeiro plano mínimo: mantém o processo e o JS do laço de fila
+ * vivos com a tela apagada ou outro app na frente, com notificação fixa.
+ *
+ * O React Native pausa os temporizadores do JS quando a Activity sai da frente,
+ * a não ser que exista uma tarefa headless ativa. Por isso o serviço mantém a
+ * tarefa "AutoMaxSipagKeepAlive" (registrada em index.js), que nunca termina:
+ * sem ela o laço da fila para em segundo plano (visto no X990 em 08/12/2026).
  */
-class KeepAliveService : Service() {
+class KeepAliveService : HeadlessJsTaskService() {
   private var wakeLock: PowerManager.WakeLock? = null
+  private var taskStarted = false
+
+  /** Sem timeout e permitida com o app na frente: a tarefa dura enquanto o serviço existir. */
+  override fun getTaskConfig(intent: Intent?): HeadlessJsTaskConfig? =
+    HeadlessJsTaskConfig(TASK_NAME, Arguments.createMap(), 0, true)
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -40,6 +52,15 @@ class KeepAliveService : Service() {
         acquire()
       }
     }
+    if (!taskStarted) {
+      taskStarted = true
+      try {
+        super.onStartCommand(intent, flags, startId)
+      } catch (t: Throwable) {
+        taskStarted = false
+        android.util.Log.e("AutoMaxSipag", "tarefa headless do laço de fila não iniciou", t)
+      }
+    }
     return START_STICKY
   }
 
@@ -52,6 +73,7 @@ class KeepAliveService : Service() {
   companion object {
     const val EXTRA_TITLE = "title"
     const val EXTRA_TEXT = "text"
+    const val TASK_NAME = "AutoMaxSipagKeepAlive"
     private const val CHANNEL_ID = "automax_sipag_fila"
     private const val NOTIFICATION_ID = 7031
 

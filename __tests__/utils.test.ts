@@ -133,3 +133,30 @@ describe('appLog.redact — dados do portador', () => {
     expect(original.raw).toContain(FAKE_CARDHOLDER);
   });
 });
+
+describe('espelho do log no logcat (modo debug)', () => {
+  const g = global as unknown as { __DEV__: boolean };
+  let spy: jest.SpyInstance;
+  beforeEach(() => {
+    g.__DEV__ = false;
+    spy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    g.__DEV__ = true;
+    spy.mockRestore();
+    require('../src/utils/appLog').setLogcatMirror(false);
+  });
+
+  it('release com modo debug desligado não escreve no logcat; ligado escreve a linha já mascarada', () => {
+    const { appLog, setLogcatMirror } = require('../src/utils/appLog');
+    appLog('HTTP', 'linha sem espelho');
+    expect(spy).not.toHaveBeenCalled();
+    setLogcatMirror(true);
+    appLog('SDK_IN', 'retorno', { cardHolder: 'PORTADOR/FULANO TESTE', userPassword: 'segredo', nsu: '717844' });
+    expect(spy).toHaveBeenCalledTimes(1);
+    const line = String(spy.mock.calls[0][0]);
+    expect(line).toContain('717844');
+    expect(line).not.toContain('FULANO');
+    expect(line).not.toContain('segredo');
+  });
+});

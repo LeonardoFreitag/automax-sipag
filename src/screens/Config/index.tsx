@@ -7,7 +7,7 @@ import { clearAuthSession } from '../../storage/authStorage';
 import { AppConfig, getConfig, normalizeBaseUrl, ProviderChoice, saveConfig } from '../../storage/configStorage';
 import { colors } from '../../theme/colors';
 import { radius, spacing, typography } from '../../theme/spacing';
-import { appLog } from '../../utils/appLog';
+import { appLog, setLogcatMirror } from '../../utils/appLog';
 
 interface Props {
   onClose: () => void;
@@ -91,6 +91,7 @@ export function ConfigScreen({ onClose }: Props) {
     };
     await saveConfig(next);
     await clearAuthSession();
+    setLogcatMirror(next.debugMode);
     appLog('CONFIG', 'configuração salva', { ...next });
     paymentEngine.invalidateProvider();
     paymentEngine.wake();

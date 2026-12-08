@@ -38,6 +38,13 @@ O app SHALL manter log local rotativo (no máximo 2000 linhas) com cada pedido (
 - **WHEN** o login é feito
 - **THEN** o log registra `POST /users/sessions 200` sem e-mail, senha ou token
 
+### Requirement: Log espelhado no logcat em modo debug
+Com o modo debug ligado, o app SHALL escrever cada linha nova do log (já sem segredos nem dados do portador) também no logcat, para acompanhar uma APK release sem Metro. Com o modo debug desligado, a APK release MUST NOT escrever o log no logcat.
+
+#### Scenario: Acompanhar a APK release pelo logcat
+- **WHEN** o modo debug está ligado numa APK release e um pedido é processado
+- **THEN** as mesmas linhas gravadas no log local aparecem no logcat (tag `ReactNativeJS`); com o modo debug desligado, a release não escreve o log no logcat
+
 ### Requirement: Dados do portador fora do log
 O log MUST NOT conter o nome do portador (`cardHolder` e equivalentes) nem a trilha 2 (`track2` e equivalentes), em qualquer nível do retorno cru da biblioteca, e SHALL reduzir o número do cartão aos 4 últimos dígitos. O log SHALL manter resultado, códigos, valor, TID, NSU, RRN, código de autorização e final do cartão.
 
@@ -55,6 +62,10 @@ O log MUST NOT conter o nome do portador (`cardHolder` e equivalentes) nem a tri
 
 ### Requirement: App sempre ativo
 O app SHALL manter um serviço em primeiro plano com notificação fixa enquanto estiver configurado, SHALL abrir sozinho após o boot do aparelho e SHALL trazer a própria tela para frente antes de acionar a biblioteca Sipag quando estiver em segundo plano.
+
+#### Scenario: Tela apagada ou app fora da frente
+- **WHEN** a tela da maquineta apaga ou outro app fica na frente, com o app configurado e ocioso
+- **THEN** o app continua consultando a fila no intervalo configurado e, ao chegar um pedido, traz a própria tela para frente e inicia a cobrança — inclusive na APK release, sem Metro
 
 #### Scenario: Maquineta reiniciada
 - **WHEN** o aparelho termina o boot
