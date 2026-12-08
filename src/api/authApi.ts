@@ -3,6 +3,7 @@ import { clearAuthSession, getAuthSession, saveAuthSession } from '../storage/au
 import { AppConfig, getConfig } from '../storage/configStorage';
 import { appLog } from '../utils/appLog';
 import { describeHttpError, sessionKey, setReloginHandler } from './httpClient';
+import { withLoginRetry } from './loginRetry';
 
 interface LoginResponse {
   token: string;
@@ -18,10 +19,17 @@ export interface LoginResult {
 
 /** POST /users/sessions com a config informada (sem gravar nada) — usado também pelo "Testar conexão". */
 export async function requestLogin(config: Pick<AppConfig, 'apiBaseUrl' | 'userEmail' | 'userPassword'>) {
-  const response = await axios.post<LoginResponse>(
-    `${config.apiBaseUrl}/users/sessions`,
-    { email: config.userEmail, password: config.userPassword },
-    { timeout: 15000 },
+  const response = await withLoginRetry(
+    () =>
+      axios.post<LoginResponse>(
+        `${config.apiBaseUrl}/users/sessions`,
+        { email: config.userEmail, password: config.userPassword },
+        { timeout: 15000 },
+      ),
+    {
+      onRetry: (status, next, attempts) =>
+        appLog('HTTP', `POST /users/sessions ${status} — falha passageira da API; tentativa ${next} de ${attempts}`),
+    },
   );
   return response.data;
 }

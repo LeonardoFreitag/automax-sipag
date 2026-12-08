@@ -109,7 +109,9 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.release
+            // Bancada: `-PautomaxSipagDebugSigned=true` gera a release (JS embutido, sem Metro) assinada com a
+            // chave de debug, para testar no terminal sem o keystore de produção. Nunca entregar essa APK.
+            signingConfig project.hasProperty('automaxSipagDebugSigned') ? signingConfigs.debug : signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }

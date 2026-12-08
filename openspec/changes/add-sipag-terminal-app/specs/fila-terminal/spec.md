@@ -17,6 +17,10 @@ O app SHALL autenticar com `POST /users/sessions` usando o e-mail/senha configur
 - **WHEN** o login responde 401/400
 - **THEN** o app mostra "Falha de login" com o detalhe do servidor e não consulta a fila até nova configuração ou novo ciclo
 
+#### Scenario: Login responde 5xx (falha passageira da API)
+- **WHEN** `POST /users/sessions` responde 5xx — por exemplo o 500 que a API devolve quando o mesmo usuário faz dois logins no mesmo segundo (PDV e maquineta usam o mesmo usuário)
+- **THEN** o app repete o login até 3 vezes no total, esperando mais de 1 s entre as tentativas, registra cada repetição no log e só mostra "Falha de login" se todas falharem; nesse caso tenta de novo no ciclo seguinte
+
 ### Requirement: Retirada de pedidos do terminal
 Enquanto ocioso, o app SHALL consultar `GET /sipagPayment/pending?terminalId=<terminalId configurado>` no intervalo configurado (padrão 2 s), escolher o pedido `pending` mais antigo e reservá-lo com `PATCH /sipagPayment/:id/sent` informando `terminalModel` antes de iniciar a cobrança. O app MUST processar um pedido por vez e MUST NOT consultar a fila enquanto existir pedido local sem desfecho entregue.
 
